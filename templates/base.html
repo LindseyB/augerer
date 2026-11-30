@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Aether &amp; Arcana{% endblock %}</title>
   <meta name="description" content="{% block description %}Tarot divination for the modern age. Draw a reading or explore all 78 cards.{% endblock %}">
+  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ request.base_url }}{% endblock %}">
 
   <!-- Open Graph — Facebook, LinkedIn, Discord, Slack, WhatsApp, Telegram -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Aether &amp; Arcana">
-  <meta property="og:url" content="{{ request.url }}">
+  <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:title" content="{% block og_title %}Aether &amp; Arcana{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Tarot divination for the modern age. Draw a reading or explore all 78 cards.{% endblock %}">
   <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='screenshots/home.png', _external=True) }}{% endblock %}">
@@ -32,6 +34,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
   <meta name="theme-color" content="#0e0c10">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/celestial.css') }}">
+  {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 <body>

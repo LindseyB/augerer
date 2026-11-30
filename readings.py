@@ -6,7 +6,7 @@ project, adapted to tarot card data.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from typing import Any
 
 from ai_service import stream_ai_api
@@ -30,13 +30,6 @@ _THREE_CARD_FALLBACK = (
     "Reflect on your three cards as past, present, and future, and trust "
     "your own intuition. \u2728"
 )
-
-
-def _prompt_temperature(metadata: Mapping[str, object]) -> float:
-    value = metadata.get("temperature", 0.8)
-    if isinstance(value, bool):
-        return 0.8
-    return float(value) if isinstance(value, (int, float)) else 0.8
 
 
 def _card_block(card: dict[str, Any], orientation: str, position: str | None = None) -> str:
@@ -124,9 +117,7 @@ def stream_one_card_reading(card: dict[str, Any], orientation: str, question: st
     system_content = load_prompt_text("reading_system.md")
 
     try:
-        yield from stream_ai_api(
-            system_content, user_prompt, temperature=_prompt_temperature(template.metadata)
-        )
+        yield from stream_ai_api(system_content, user_prompt)
     except Exception as exc:  # pragma: no cover - network/credential errors
         logger.error("Error streaming one-card reading: %s", exc)
         yield _ONE_CARD_FALLBACK
@@ -145,9 +136,7 @@ def stream_three_card_reading(drawn: list[dict[str, Any]], question: str | None 
     system_content = load_prompt_text("reading_system.md")
 
     try:
-        yield from stream_ai_api(
-            system_content, user_prompt, temperature=_prompt_temperature(template.metadata)
-        )
+        yield from stream_ai_api(system_content, user_prompt)
     except Exception as exc:  # pragma: no cover - network/credential errors
         logger.error("Error streaming three-card reading: %s", exc)
         yield _THREE_CARD_FALLBACK
@@ -155,14 +144,11 @@ def stream_three_card_reading(drawn: list[dict[str, Any]], question: str | None 
 
 def stream_deep_card_reading(card: dict[str, Any], orientation: str | None = None) -> Iterator[str]:
     """Stream an in-depth study of a single card, yielding text chunks."""
-    template = load_prompt_template("deep_card_user.md")
     user_prompt = build_deep_card_prompt(card, orientation)
     system_content = load_prompt_text("reading_system.md")
 
     try:
-        yield from stream_ai_api(
-            system_content, user_prompt, temperature=_prompt_temperature(template.metadata)
-        )
+        yield from stream_ai_api(system_content, user_prompt)
     except Exception as exc:  # pragma: no cover - network/credential errors
         logger.error("Error streaming deep card reading: %s", exc)
         yield _DEEP_CARD_FALLBACK

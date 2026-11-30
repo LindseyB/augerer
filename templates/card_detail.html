@@ -11,6 +11,33 @@
 {% block twitter_image %}{{ url_for('static', filename='screenshots/card-detail.png', _external=True) }}{% endblock %}
 {% block twitter_image_alt %}{{ card.name }} tarot card{% endblock %}
 
+{% block canonical %}{{ url_for('card_detail', slug=card.slug, _external=True) }}{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": card.name ~ " tarot card meaning",
+  "name": card.name,
+  "description": card.name ~ " tarot card. Upright: " ~ (card.meanings.upright[:3] | join(", ")) ~ ". Reversed: " ~ (card.meanings.reversed[:3] | join(", ")) ~ ".",
+  "url": url_for('card_detail', slug=card.slug, _external=True),
+  "image": url_for('static', filename='screenshots/card-detail.png', _external=True),
+  "isPartOf": {"@type": "WebSite", "name": "Aether & Arcana", "url": url_for('index', _external=True)}
+} | tojson }}
+</script>
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": url_for('index', _external=True)},
+    {"@type": "ListItem", "position": 2, "name": "Arcana Library", "item": url_for('library', _external=True)},
+    {"@type": "ListItem", "position": 3, "name": card.name, "item": url_for('card_detail', slug=card.slug, _external=True)}
+  ]
+} | tojson }}
+</script>
+{% endblock %}
+
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 {% endblock %}
