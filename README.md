@@ -58,7 +58,7 @@ gunicorn app:app
 
 ## AI readings
 
-Readings stream from Anthropic Claude (`claude-haiku-4-5`). Set an `ANTHROPIC_TOKEN` environment variable, or add it to a local `.env` file (loaded automatically via `python-dotenv`):
+Readings stream from Anthropic Claude (`claude-haiku-5-5`). Set an `ANTHROPIC_TOKEN` environment variable, or add it to a local `.env` file (loaded automatically via `python-dotenv`):
 
 ```
 ANTHROPIC_TOKEN=sk-ant-...
@@ -72,6 +72,12 @@ Reading behavior is driven by editable prompt files in `prompts/`:
 - `one_card_user.md` — the single-card prompt
 - `three_card_user.md` — the triad spread prompt
 - `deep_card_user.md` — the in-depth single-card study ("Dive deeper")
+
+The system prompt is sent with a prompt-caching breakpoint (`cache_control`), and each reading logs its input, cache-write, cache-read, and output token counts. Claude Haiku 5.5 only caches prefixes of 512+ tokens, so `cache_read` stays at 0 until the system prompt grows past that size.
+
+## SEO
+
+Every page sets a description, a canonical URL, and Open Graph/Twitter tags. Card pages add JSON-LD (`Article` + `BreadcrumbList`), the home page adds a `WebSite` entry, and debug and error pages are `noindex`. `/robots.txt` keeps crawlers out of `/api/` and `/debug/` and points them at `/sitemap.xml`, which lists the core pages and all 78 cards.
 
 ## Tests
 

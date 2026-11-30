@@ -1,6 +1,18 @@
 {% extends "base.html" %}
 
 {% block title %}Aether &amp; Arcana — Divination for the Modern Age{% endblock %}
+{% block description %}Free online tarot readings: draw a single card or a past, present, future triad spread, and explore the meanings of all 78 tarot cards.{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Aether & Arcana",
+  "url": url_for('index', _external=True),
+  "description": "Tarot divination for the modern age. Draw a reading or explore all 78 cards."
+} | tojson }}
+</script>
+{% endblock %}
 
 {% block content %}
 <main class="page-content" id="main-content" tabindex="-1">

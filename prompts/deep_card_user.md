@@ -1,7 +1,6 @@
 ---
 description: User prompt for an in-depth study of a single tarot card
 role: user
-temperature: 0.8
 ---
 
 Give a warm, caring, in-depth reading for the card drawn below. Name the card, read it in four short sections, each with a bold heading, and close with one clear piece of guidance:

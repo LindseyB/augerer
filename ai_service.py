@@ -20,8 +20,8 @@ from anthropic import Anthropic
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-haiku-4-5-20251001"
-MAX_TOKENS = 4000
+MODEL = "claude-haiku-5-5"
+MAX_TOKENS = 16000  # thinking counts toward this cap on Haiku 5.5
 
 _client: Anthropic | None = None
 
@@ -46,10 +46,16 @@ def get_client() -> Anthropic:
     return _client
 
 
-def stream_ai_api(
-    system_content: str, user_prompt: str, temperature: float = 0.8
-) -> Iterator[str]:
+def stream_ai_api(system_content: str, user_prompt: str) -> Iterator[str]:
     """Stream an Anthropic response, yielding text chunks.
+
+    The system prompt is shared by every reading, so it carries a
+    ``cache_control`` breakpoint: once the cached prefix is long enough for
+    the model's minimum, repeat readings read it from cache instead of paying
+    full input price. Below that minimum the API simply skips caching.
+
+    Claude Haiku 5.5 rejects non-default sampling parameters, so no
+    ``temperature`` is sent; the prompts steer tone instead.
 
     Raises the underlying exception so callers can surface a friendly message.
     """
@@ -57,9 +63,33 @@ def stream_ai_api(
     with api_client.messages.stream(
         model=MODEL,
         max_tokens=MAX_TOKENS,
-        temperature=temperature,
-        system=system_content,
+        system=build_system_blocks(system_content),
         messages=[{"role": "user", "content": user_prompt}],
     ) as stream:
         for text in stream.text_stream:
             yield text
+        _log_cache_usage(stream.get_final_message())
+
+
+def build_system_blocks(system_content: str) -> list[dict[str, object]]:
+    """Wrap the system prompt as a text block marked for prompt caching."""
+    return [
+        {
+            "type": "text",
+            "text": system_content,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+
+
+def _log_cache_usage(message: object) -> None:
+    usage = getattr(message, "usage", None)
+    if usage is None:
+        return
+    logger.info(
+        "Reading tokens: input=%s cache_write=%s cache_read=%s output=%s",
+        getattr(usage, "input_tokens", None),
+        getattr(usage, "cache_creation_input_tokens", None),
+        getattr(usage, "cache_read_input_tokens", None),
+        getattr(usage, "output_tokens", None),
+    )

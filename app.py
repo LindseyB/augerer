@@ -18,6 +18,7 @@ from flask import (
     render_template,
     request,
     stream_with_context,
+    url_for,
 )
 
 from readings import (
@@ -675,6 +676,45 @@ def api_card_by_slug(slug: str):
     if not card:
         return jsonify({"error": "Card not found"}), 404
     return jsonify({"card": card})
+
+
+@app.get("/robots.txt")
+def robots_txt():
+    lines = [
+        "User-agent: *",
+        "Disallow: /api/",
+        "Disallow: /debug/",
+        "Allow: /",
+        "",
+        f"Sitemap: {url_for('sitemap_xml', _external=True)}",
+        "",
+    ]
+    return Response("\n".join(lines), mimetype="text/plain")
+
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    urls = [
+        (url_for("index", _external=True), "1.0"),
+        (url_for("library", _external=True), "0.9"),
+        (url_for("reading_one", _external=True), "0.8"),
+        (url_for("reading_three", _external=True), "0.8"),
+    ]
+    urls.extend(
+        (url_for("card_detail", slug=card["slug"], _external=True), "0.7")
+        for card in CARDS
+    )
+    entries = "".join(
+        f"  <url><loc>{escape(loc)}</loc><priority>{priority}</priority></url>\n"
+        for loc, priority in urls
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
 
 
 def _error_page(code: int, title: str, description: str):

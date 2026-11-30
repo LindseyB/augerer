@@ -1,7 +1,7 @@
 """Utilities for loading and rendering AI prompt templates.
 
 Adapted from the sibling ``astro`` project: prompt files live under
-``prompts/`` and may carry lightweight ``---`` frontmatter (e.g. temperature).
+``prompts/`` and may carry lightweight ``---`` frontmatter (e.g. a description).
 """
 from __future__ import annotations
 

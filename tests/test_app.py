@@ -440,7 +440,7 @@ def test_deep_card_prompt_lists_signs_when_present():
 def test_stream_deep_card_reading_uses_deep_prompt(monkeypatch):
     captured = {}
 
-    def fake_stream(system_content, user_prompt, temperature=0.8):
+    def fake_stream(system_content, user_prompt):
         captured["system"] = system_content
         captured["user"] = user_prompt
         yield "deep "
@@ -526,3 +526,51 @@ def test_deep_card_for_you_now_covers_both_orientations():
     line = next(l for l in content.splitlines() if l.startswith("**For You Now**"))
     assert "upright" in line and "reversed" in line
     assert "For You Now to 3-5 sentences" in content
+
+
+def test_system_prompt_is_marked_for_prompt_caching():
+    import ai_service
+
+    blocks = ai_service.build_system_blocks("You are a tarot reader.")
+    assert blocks == [
+        {
+            "type": "text",
+            "text": "You are a tarot reader.",
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+
+
+def test_robots_txt_points_to_sitemap(client):
+    response = client.get("/robots.txt")
+    assert response.status_code == 200
+    assert response.mimetype == "text/plain"
+    body = response.data.decode("utf-8")
+    assert "Disallow: /api/" in body
+    assert "Disallow: /debug/" in body
+    assert "Sitemap: http://localhost/sitemap.xml" in body
+
+
+def test_sitemap_lists_core_pages_and_every_card(client):
+    response = client.get("/sitemap.xml")
+    assert response.status_code == 200
+    assert response.mimetype == "application/xml"
+    body = response.data.decode("utf-8")
+    assert "<loc>http://localhost/library</loc>" in body
+    assert "<loc>http://localhost/reading/three</loc>" in body
+    assert body.count("<loc>http://localhost/card/") == len(tarot_app.CARDS)
+
+
+def test_card_page_has_canonical_and_structured_data(client):
+    response = client.get("/card/the-fool?orientation=reversed")
+    body = response.data.decode("utf-8")
+    assert '<link rel="canonical" href="http://localhost/card/the-fool">' in body
+    assert '<meta property="og:url" content="http://localhost/card/the-fool">' in body
+    assert '"@type": "Article"' in body
+    assert '"@type": "BreadcrumbList"' in body
+    assert 'content="index, follow"' in body
+
+
+def test_debug_and_error_pages_are_noindex(client):
+    assert b'content="noindex, nofollow"' in client.get("/debug/cards").data
+    assert b'content="noindex, nofollow"' in client.get("/no-such-page").data
